@@ -1,0 +1,7 @@
+*.md
+!README.md
+bin/
+dist/
+*.exe
+.DS_Store
+temp/
