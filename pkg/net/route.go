@@ -21,9 +21,20 @@ func (c *Client) RouteList(opts RouteFilterOptions) ([]Route, error) {
 		return nil, wrapSyscallErr("list routes", err)
 	}
 
+	// Routes hidden by default, matching Linux ip route show behavior.
+	// Linux only shows RT_TABLE_MAIN; macOS has a flat table so we
+	// filter by flag: cloned, multicast, broadcast, local, and
+	// ARP/NDP (LLINFO) entries that Linux keeps separate from routes.
+	const hiddenFlags = RouteFlagWasCloned | RouteFlagMcast | RouteFlagBcast | RouteFlagLocal | RouteFlagLLInfo
+
 	var result []Route
 	for _, r := range raw {
 		rt := convertRoute(r)
+
+		// Skip non-main-table routes unless cache mode requested.
+		if !opts.Cache && rt.Flags&hiddenFlags != 0 {
+			continue
+		}
 
 		if opts.Interface != "" && rt.Interface != opts.Interface {
 			continue

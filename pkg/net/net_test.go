@@ -1612,3 +1612,96 @@ func TestRouteList_IfIndexPopulated(t *testing.T) {
 		t.Errorf("expected IfIndex 14, got %d", routes[0].IfIndex)
 	}
 }
+
+// --- Route cache filter tests ---
+
+func TestRouteList_HidesNonMainByDefault(t *testing.T) {
+	m := &mockBackend{
+		routes: []RawRoute{
+			{ // normal unicast — visible
+				Destination: gonet.IPv4(0, 0, 0, 0),
+				Mask:        gonet.CIDRMask(0, 32),
+				Gateway:     gonet.IPv4(192, 168, 1, 1),
+				Interface:   "en0",
+				Flags:       0x803, // UP + GATEWAY + STATIC
+			},
+			{ // cloned — hidden
+				Destination: gonet.IPv4(8, 8, 8, 8),
+				Mask:        gonet.CIDRMask(32, 32),
+				Gateway:     gonet.IPv4(192, 168, 1, 1),
+				Interface:   "en0",
+				Flags:       0x20007, // UP + GATEWAY + HOST + WASCLONED
+			},
+			{ // multicast — hidden
+				Destination: gonet.IPv4(224, 0, 0, 0),
+				Mask:        gonet.CIDRMask(4, 32),
+				Interface:   "en0",
+				Flags:       0x800001, // UP + MULTICAST
+			},
+			{ // broadcast — hidden
+				Destination: gonet.IPv4(192, 168, 1, 255),
+				Mask:        gonet.CIDRMask(32, 32),
+				Interface:   "en0",
+				Flags:       0x400001, // UP + BROADCAST
+			},
+			{ // local — hidden
+				Destination: gonet.IPv4(127, 0, 0, 1),
+				Mask:        gonet.CIDRMask(32, 32),
+				Interface:   "lo0",
+				Flags:       0x200001, // UP + LOCAL
+			},
+			{ // LLINFO (ARP entry) — hidden
+				Destination: gonet.IPv4(192, 168, 1, 1),
+				Mask:        gonet.CIDRMask(32, 32),
+				Interface:   "en0",
+				Flags:       0x407, // UP + GATEWAY + HOST + LLINFO
+			},
+		},
+	}
+	c := NewWithBackend(m)
+	routes, err := c.RouteList(RouteFilterOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(routes) != 1 {
+		t.Fatalf("expected 1 route (all non-main hidden), got %d", len(routes))
+	}
+	if routes[0].Destination.String() != "0.0.0.0/0" {
+		t.Errorf("expected default route, got %s", routes[0].Destination)
+	}
+}
+
+func TestRouteList_CacheShowsAll(t *testing.T) {
+	m := &mockBackend{
+		routes: []RawRoute{
+			{
+				Destination: gonet.IPv4(0, 0, 0, 0),
+				Mask:        gonet.CIDRMask(0, 32),
+				Gateway:     gonet.IPv4(192, 168, 1, 1),
+				Interface:   "en0",
+				Flags:       0x803,
+			},
+			{
+				Destination: gonet.IPv4(8, 8, 8, 8),
+				Mask:        gonet.CIDRMask(32, 32),
+				Gateway:     gonet.IPv4(192, 168, 1, 1),
+				Interface:   "en0",
+				Flags:       0x20007, // WASCLONED
+			},
+			{
+				Destination: gonet.IPv4(224, 0, 0, 0),
+				Mask:        gonet.CIDRMask(4, 32),
+				Interface:   "en0",
+				Flags:       0x800001, // MULTICAST
+			},
+		},
+	}
+	c := NewWithBackend(m)
+	routes, err := c.RouteList(RouteFilterOptions{Cache: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(routes) != 3 {
+		t.Fatalf("expected 3 routes (cache=true), got %d", len(routes))
+	}
+}

@@ -74,12 +74,13 @@ const (
 	RouteFlagReject  RouteFlags = 0x8       // RTF_REJECT
 	RouteFlagDynamic RouteFlags = 0x10      // RTF_DYNAMIC
 	RouteFlagStatic  RouteFlags = 0x800     // RTF_STATIC
-	RouteFlagBlkhole RouteFlags = 0x1000    // RTF_BLACKHOLE
-	RouteFlagLLInfo  RouteFlags = 0x400     // RTF_LLINFO
-	RouteFlagLocal   RouteFlags = 0x200000  // RTF_LOCAL
-	RouteFlagBcast   RouteFlags = 0x400000  // RTF_BROADCAST
-	RouteFlagMcast   RouteFlags = 0x800000  // RTF_MULTICAST
-	RouteFlagIfScope RouteFlags = 0x1000000 // RTF_IFSCOPE
+	RouteFlagBlkhole    RouteFlags = 0x1000    // RTF_BLACKHOLE
+	RouteFlagLLInfo     RouteFlags = 0x400     // RTF_LLINFO
+	RouteFlagLocal      RouteFlags = 0x200000  // RTF_LOCAL
+	RouteFlagBcast      RouteFlags = 0x400000  // RTF_BROADCAST
+	RouteFlagMcast      RouteFlags = 0x800000  // RTF_MULTICAST
+	RouteFlagIfScope    RouteFlags = 0x1000000 // RTF_IFSCOPE
+	RouteFlagWasCloned  RouteFlags = 0x20000   // RTF_WASCLONED
 )
 
 // AddrFlags represents flags on an address.
@@ -330,6 +331,7 @@ type RouteFilterOptions struct {
 	Type      *RouteType
 	Scope     *Scope
 	Default   bool
+	Cache     bool // include cloned/cache routes (hidden by default)
 }
 
 // NeighFilterOptions filters NeighList / NeighFlush results.

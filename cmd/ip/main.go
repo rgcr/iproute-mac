@@ -392,15 +392,18 @@ func routeCmd() *cobra.Command {
 
 func routeShowCmd() *cobra.Command {
 	var dflt bool
+	var cache bool
 	cmd := &cobra.Command{
-		Use:     "show",
+		Use:     "show [default|cache]",
 		Short:   "Display routes",
 		Aliases: []string{"sh", "list", "ls"},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// Check for "default" positional arg.
 			for _, a := range args {
-				if a == "default" {
+				switch a {
+				case "default":
 					dflt = true
+				case "cache":
+					cache = true
 				}
 			}
 			c, err := newClient()
@@ -410,6 +413,7 @@ func routeShowCmd() *cobra.Command {
 			routes, err := c.RouteList(pkgnet.RouteFilterOptions{
 				Family:  familyFilter(),
 				Default: dflt,
+				Cache:   cache,
 			})
 			if err != nil {
 				return err
